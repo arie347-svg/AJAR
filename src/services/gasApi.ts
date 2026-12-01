@@ -193,6 +193,33 @@ export function upsertLocalAccount(user: User, passwordPlain: string): void {
 }
 
 /**
+ * Memperbarui profil akun di registry lokal tanpa menimpa passwordHash saat password tidak diubah
+ */
+function syncLocalAccountProfile(updatedUser: User, newPassword?: string): void {
+  try {
+    const stored = localStorage.getItem(REGISTERED_USERS_KEY);
+    if (!stored) return;
+    const accounts: RegisteredAccount[] = JSON.parse(stored);
+    const normNip = normalizeIdentifierInput(updatedUser.nip || updatedUser.username || '');
+    const idx = accounts.findIndex(
+      a =>
+        (updatedUser.userId && a.user.userId === updatedUser.userId) ||
+        (normNip && normalizeIdentifierInput(a.user.nip) === normNip) ||
+        a.user.username.toLowerCase() === (updatedUser.username || '').toLowerCase()
+    );
+    if (idx !== -1) {
+      accounts[idx] = {
+        user: { ...accounts[idx].user, ...updatedUser },
+        passwordHash: newPassword?.trim() ? newPassword.trim() : accounts[idx].passwordHash,
+      };
+      localStorage.setItem(REGISTERED_USERS_KEY, JSON.stringify(accounts));
+    }
+  } catch (err) {
+    console.warn('[GasApi] Gagal menyinkronkan profil akun lokal:', err);
+  }
+}
+
+/**
  * Mengambil data referensi dari cache lokal (localStorage) dengan fallback ke DEFAULT_REFERENCES
  */
 export function getCachedReferences(): ReferencesMap {
@@ -490,6 +517,40 @@ export async function callGasApi<T = any>(
       saveCachedReferences(data.references);
     }
 
+    // Sinkronkan profil & registry lokal setelah updateProfile sukses (termasuk jika GAS belum redeploy)
+    if (action === 'updateProfile' && data && data.success) {
+      try {
+        const payload = args[1] || {};
+        const savedUserRaw = localStorage.getItem('user');
+        const currentStored: Partial<User> = savedUserRaw ? JSON.parse(savedUserRaw) : {};
+        const serverUser: Partial<User> = data.user || {};
+        const gelarDepan = payload.gelarDepan ?? serverUser.gelarDepan ?? currentStored.gelarDepan ?? '';
+        const namaLengkap = payload.namaLengkap ?? serverUser.namaLengkap ?? currentStored.namaLengkap ?? '';
+        const gelarBelakang = payload.gelarBelakang ?? serverUser.gelarBelakang ?? currentStored.gelarBelakang ?? '';
+        const allJabatan = getCachedReferences().Jabatan || DEFAULT_REFERENCES.Jabatan;
+        const selectedJabatan = payload.jabatan ?? serverUser.jabatanId ?? currentStored.jabatanId ?? '';
+        const foundJab = allJabatan.find(
+          j => j.id === selectedJabatan || j.code === selectedJabatan || j.name === selectedJabatan
+        );
+
+        const mergedUser: User = {
+          ...(currentStored as User),
+          ...serverUser,
+          gelarDepan,
+          namaLengkap,
+          gelarBelakang,
+          namaTampilan: `${gelarDepan ? gelarDepan + ' ' : ''}${namaLengkap}${gelarBelakang ? ', ' + gelarBelakang : ''}`,
+          jabatan: foundJab ? foundJab.name : (serverUser.jabatan || selectedJabatan || currentStored.jabatan || ''),
+          jabatanId: selectedJabatan || serverUser.jabatanId || currentStored.jabatanId,
+          namaAtasan: payload.namaAtasan !== undefined ? payload.namaAtasan : (serverUser.namaAtasan ?? currentStored.namaAtasan),
+          nipAtasan: payload.nipAtasan !== undefined ? payload.nipAtasan : (serverUser.nipAtasan ?? currentStored.nipAtasan),
+        };
+        data.user = mergedUser;
+        localStorage.setItem('user', JSON.stringify(mergedUser));
+        syncLocalAccountProfile(mergedUser, payload.newPassword);
+      } catch {}
+    }
+
     // Penanganan cerdas untuk registerGuru:
     if (action === 'registerGuru') {
       if (data && data.success) {
@@ -710,6 +771,7 @@ function handleLocalFallback<T>(action: string, args: any[]): T {
         gelarDepan: 'Drs. H.',
         gelarBelakang: 'M.Pd.',
         namaAtasan: 'Iyan Arif Hasyim, S.Pd, M.Pd',
+        nipAtasan: '196904242005011008',
         fotoUrl: createLocalAvatarSvg('Ahmad Fauzi'),
         parafUrl: '',
       };
@@ -752,6 +814,7 @@ function handleLocalFallback<T>(action: string, args: any[]): T {
       gelarDepan,
       gelarBelakang,
       namaAtasan: 'Iyan Arif Hasyim, S.Pd, M.Pd',
+      nipAtasan: '196904242005011008',
       fotoUrl: createLocalAvatarSvg(cleanNama || cleanNip),
       parafUrl: '',
     };
@@ -769,6 +832,47 @@ function handleLocalFallback<T>(action: string, args: any[]): T {
     const saved = localStorage.getItem('user');
     if (saved) return JSON.parse(saved) as T;
     return null as unknown as T;
+  }
+
+  if (action === 'updateProfile') {
+    const payload = args[1] || {};
+    let currentStored: Partial<User> = {};
+    try {
+      const saved = localStorage.getItem('user');
+      if (saved) currentStored = JSON.parse(saved);
+    } catch {}
+
+    const gelarDepan = payload.gelarDepan !== undefined ? String(payload.gelarDepan) : (currentStored.gelarDepan || '');
+    const namaLengkap = payload.namaLengkap !== undefined ? String(payload.namaLengkap).trim() : (currentStored.namaLengkap || '');
+    const gelarBelakang = payload.gelarBelakang !== undefined ? String(payload.gelarBelakang) : (currentStored.gelarBelakang || '');
+    const selectedJabatan = payload.jabatan !== undefined ? String(payload.jabatan) : (currentStored.jabatanId || currentStored.jabatan || '');
+    const allJabatan = getCachedReferences().Jabatan || DEFAULT_REFERENCES.Jabatan;
+    const foundJab = allJabatan.find(
+      j => j.id === selectedJabatan || j.code === selectedJabatan || j.name === selectedJabatan
+    );
+
+    const updatedUser: User = {
+      ...(currentStored as User),
+      gelarDepan,
+      namaLengkap,
+      gelarBelakang,
+      namaTampilan: `${gelarDepan ? gelarDepan + ' ' : ''}${namaLengkap}${gelarBelakang ? ', ' + gelarBelakang : ''}`,
+      jabatan: foundJab ? foundJab.name : (selectedJabatan || currentStored.jabatan || ''),
+      jabatanId: selectedJabatan,
+      namaAtasan: payload.namaAtasan !== undefined ? String(payload.namaAtasan).trim() : (currentStored.namaAtasan || ''),
+      nipAtasan: payload.nipAtasan !== undefined ? String(payload.nipAtasan).trim() : (currentStored.nipAtasan || ''),
+    };
+
+    try {
+      localStorage.setItem('user', JSON.stringify(updatedUser));
+    } catch {}
+    syncLocalAccountProfile(updatedUser, payload.newPassword);
+
+    return {
+      success: true,
+      message: 'Profil berhasil diperbarui!',
+      user: updatedUser,
+    } as unknown as T;
   }
 
   if (action === 'getDashboardData') {

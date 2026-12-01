@@ -872,7 +872,7 @@ export function exportLkhOfficialPdf(options: OfficialLkhExportOptions): void {
   const atasanNama =
     currentUser?.namaAtasan || 'Iyan Arif Hasyim, S.Pd, M.Pd';
   const atasanNip =
-    (currentUser as any)?.nipAtasan || '196904242005011008';
+    currentUser?.nipAtasan || '196904242005011008';
 
     // Gunakan paraf / TTD digital hanya jika guru benar-benar mengunggah paraf di profil
   const rawParaf =
@@ -1282,7 +1282,7 @@ export function exportLkhOfficialWord(options: OfficialLkhExportOptions): void {
   const atasanNama =
     currentUser?.namaAtasan || 'Iyan Arif Hasyim, S.Pd, M.Pd';
   const atasanNip =
-    (currentUser as any)?.nipAtasan || '196904242005011008';
+    currentUser?.nipAtasan || '196904242005011008';
 
   const parafUrl =
     currentUser?.parafUrl ||
@@ -1477,7 +1477,7 @@ export function exportLkhOfficialExcel(options: OfficialLkhExportOptions): void 
   const atasanNama =
     currentUser?.namaAtasan || 'Iyan Arif Hasyim, S.Pd, M.Pd';
   const atasanNip =
-    (currentUser as any)?.nipAtasan || '196904242005011008';
+    currentUser?.nipAtasan || '196904242005011008';
 
   const { yearText, monthUpperText } = formatPeriodeTexts(
     startDate,

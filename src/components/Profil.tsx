@@ -16,6 +16,9 @@ interface ProfilProps {
   onBack?: () => void;
 }
 
+const DEFAULT_NAMA_ATASAN = 'Iyan Arif Hasyim, S.Pd, M.Pd';
+const DEFAULT_NIP_ATASAN = '196904242005011008';
+
 export const Profil: React.FC<ProfilProps> = ({
   token,
   currentUser,
@@ -37,7 +40,8 @@ export const Profil: React.FC<ProfilProps> = ({
   const [editNama, setEditNama] = useState(currentUser?.namaLengkap || '');
   const [editGelarBelakang, setEditGelarBelakang] = useState(currentUser?.gelarBelakang || '');
   const [editJabatan, setEditJabatan] = useState(currentUser?.jabatanId || currentUser?.jabatan || '');
-  const [editAtasan, setEditAtasan] = useState(currentUser?.namaAtasan || 'Iyan Arif Hasyim, S.Pd, M.Pd');
+  const [editAtasan, setEditAtasan] = useState(currentUser?.namaAtasan || DEFAULT_NAMA_ATASAN);
+  const [editNipAtasan, setEditNipAtasan] = useState(currentUser?.nipAtasan || DEFAULT_NIP_ATASAN);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -62,7 +66,8 @@ export const Profil: React.FC<ProfilProps> = ({
     setEditNama(currentUser?.namaLengkap || '');
     setEditGelarBelakang(currentUser?.gelarBelakang || '');
     setEditJabatan(currentUser?.jabatanId || currentUser?.jabatan || '');
-    setEditAtasan(currentUser?.namaAtasan || 'Iyan Arif Hasyim, S.Pd, M.Pd');
+    setEditAtasan(currentUser?.namaAtasan || DEFAULT_NAMA_ATASAN);
+    setEditNipAtasan(currentUser?.nipAtasan || DEFAULT_NIP_ATASAN);
     setCurrentPassword('');
     setNewPassword('');
     setConfirmPassword('');
@@ -81,13 +86,19 @@ export const Profil: React.FC<ProfilProps> = ({
       }
 
       const cleanNama = toProperCase(editNama.trim());
+      const cleanAtasan = editAtasan.trim();
+      const cleanNipAtasan = editNipAtasan.replace(/[^0-9]/g, '').trim() || editNipAtasan.trim();
+      const resolvedJabatan =
+        references.Jabatan.find(j => (j.id || j.code || j.name) === editJabatan)?.name || editJabatan;
+
       const payload: any = {
         type: 'ALL_PROFILE',
         gelarDepan: editGelarDepan,
         namaLengkap: cleanNama,
         gelarBelakang: editGelarBelakang,
         jabatan: editJabatan,
-        namaAtasan: editAtasan.trim(),
+        namaAtasan: cleanAtasan,
+        nipAtasan: cleanNipAtasan,
         username: currentUser?.username || '',
       };
 
@@ -105,19 +116,23 @@ export const Profil: React.FC<ProfilProps> = ({
       const res = await callGasApi('updateProfile', [token, payload]);
       if (res && res.success) {
         showToast(res.message || 'Profil berhasil diperbarui!', 'success');
-        if (res.user) {
-          onUpdateUser({ ...currentUser, ...res.user });
-        } else if (currentUser) {
-          const updated = {
+        if (currentUser) {
+          const mergedUser: User = {
             ...currentUser,
+            ...(res.user || {}),
             gelarDepan: editGelarDepan,
             namaLengkap: cleanNama,
             gelarBelakang: editGelarBelakang,
             namaTampilan: `${editGelarDepan ? editGelarDepan + ' ' : ''}${cleanNama}${editGelarBelakang ? ', ' + editGelarBelakang : ''}`,
-            jabatan: editJabatan,
-            namaAtasan: editAtasan,
+            jabatan:
+              res.user?.jabatan && res.user?.jabatanId === editJabatan
+                ? res.user.jabatan
+                : resolvedJabatan,
+            jabatanId: editJabatan,
+            namaAtasan: cleanAtasan,
+            nipAtasan: cleanNipAtasan,
           };
-          onUpdateUser(updated);
+          onUpdateUser(mergedUser);
         }
         setIsEditing(false);
       } else {
@@ -279,6 +294,17 @@ export const Profil: React.FC<ProfilProps> = ({
         {/* 4. NIP */}
         <div className="mt-3 px-4 py-1.5 rounded-full bg-white/15 border border-white/30 text-xs text-white font-mono font-bold backdrop-blur-xs shadow-inner z-10">
           NIP. {currentUser?.nip || '-'}
+        </div>
+
+        {/* 4B. INFO ATASAN LANGSUNG */}
+        <div className="mt-2.5 w-full max-w-[260px] px-3.5 py-2 rounded-2xl bg-white/12 border border-white/25 backdrop-blur-xs text-center z-10">
+          <p className="text-[10px] font-medium text-blue-100/90">Atasan Langsung</p>
+          <p className="text-xs font-semibold text-white truncate mt-0.5">
+            {currentUser?.namaAtasan || DEFAULT_NAMA_ATASAN}
+          </p>
+          <p className="text-[11px] font-mono tabular-nums text-blue-100 mt-0.5">
+            NIP. {currentUser?.nipAtasan || DEFAULT_NIP_ATASAN}
+          </p>
         </div>
 
         {/* 5. KETERANGAN PARAF DIGITAL */}
@@ -477,6 +503,21 @@ export const Profil: React.FC<ProfilProps> = ({
                       value={editAtasan}
                       onChange={e => setEditAtasan(e.target.value)}
                       className="w-full neu-pressed bg-[#E8EEF6] border border-white/70 rounded-xl px-3.5 py-1.5 text-xs font-bold text-[#0D162B] outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-medium text-slate-700 block mb-1">
+                      NIP Atasan Langsung
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={editNipAtasan}
+                      onChange={e => setEditNipAtasan(e.target.value.replace(/[^0-9\s-]/g, ''))}
+                      placeholder="Contoh: 196904242005011008"
+                      maxLength={25}
+                      className="w-full neu-pressed bg-[#E8EEF6] border border-white/70 rounded-xl px-3.5 py-1.5 text-xs font-mono tabular-nums font-medium text-[#0D162B] outline-none"
                     />
                   </div>
 

@@ -19,6 +19,7 @@ export interface User {
   gelarDepan?: string;
   gelarBelakang?: string;
   namaAtasan?: string;
+  nipAtasan?: string;
   fotoUrl?: string;
   parafUrl?: string;
   tahunAjaran?: string;

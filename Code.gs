@@ -213,6 +213,20 @@ function getColumnIndex(sheet, colName) {
   return -1;
 }
 
+function ensureColumnIndex(sheet, colName) {
+  var idx = getColumnIndex(sheet, colName);
+  if (idx > 0 || !sheet) return idx;
+  var newCol = Math.max(1, sheet.getLastColumn() + 1);
+  sheet.getRange(1, newCol).setValue(colName);
+  return newCol;
+}
+
+function cleanNipString(val) {
+  if (val === undefined || val === null) return '';
+  if (typeof val === 'number') return val.toFixed(0);
+  return String(val).replace(/['\s]/g, '');
+}
+
 function getHeaderIndexMap(headersRow) {
   var map = {};
   for (var i = 0; i < headersRow.length; i++) {
@@ -536,6 +550,7 @@ function loginUser(usernameOrNip, password) {
         gelarDepan: user.GelarDepan || user.gelarDepan || '',
         gelarBelakang: user.GelarBelakang || user.gelarBelakang || '',
         namaAtasan: user.NamaAtasan || user.namaAtasan || '',
+        nipAtasan: cleanNipString(user.NIPAtasan !== undefined ? user.NIPAtasan : user.nipAtasan),
         fotoUrl: user.FotoURL || user.fotoUrl || '',
         parafUrl: resolveParafDataUrl(user)
       }
@@ -600,6 +615,7 @@ function registerGuru(data) {
         else if (h === 'passwordhash' || h === 'password') rowData[idx] = hash;
         else if (h === 'passwordsalt' || h === 'salt') rowData[idx] = salt;
         else if (h === 'namaatasan') rowData[idx] = 'Iyan Arif Hasyim, S.Pd, M.Pd';
+        else if (h === 'nipatasan') rowData[idx] = "'196904242005011008";
         else if (h === 'status') rowData[idx] = 'ACTIVE';
         else if (h === 'createdat') rowData[idx] = now;
         else if (h === 'updatedat') rowData[idx] = now;
@@ -697,6 +713,7 @@ function getUserProfile(token) {
       gelarDepan: u.GelarDepan || u.gelarDepan,
       gelarBelakang: u.GelarBelakang || u.gelarBelakang,
       namaAtasan: u.NamaAtasan || u.namaAtasan,
+      nipAtasan: cleanNipString(u.NIPAtasan !== undefined ? u.NIPAtasan : u.nipAtasan),
       fotoUrl: u.FotoURL || u.fotoUrl,
       parafUrl: resolveParafDataUrl(u)
     };
@@ -717,7 +734,41 @@ function updateProfile(token, payload) {
 
     var rowIdx = user._rowIndex;
 
-    if (payload.type === 'NAMA_GELAR') {
+    if (payload.type === 'ALL_PROFILE') {
+      var colGAll = getColumnIndex(sheetUsers, 'GelarDepan');
+      var colNAll = getColumnIndex(sheetUsers, 'NamaLengkap');
+      var colBAll = getColumnIndex(sheetUsers, 'GelarBelakang');
+      var colTAll = getColumnIndex(sheetUsers, 'NamaTampilan');
+      var colJAll = getColumnIndex(sheetUsers, 'JabatanID');
+      var colAAll = ensureColumnIndex(sheetUsers, 'NamaAtasan');
+      var colNipAAll = ensureColumnIndex(sheetUsers, 'NIPAtasan');
+
+      if (colGAll > 0 && payload.gelarDepan !== undefined) sheetUsers.getRange(rowIdx, colGAll).setValue(payload.gelarDepan || '');
+      if (colNAll > 0 && payload.namaLengkap !== undefined) sheetUsers.getRange(rowIdx, colNAll).setValue(payload.namaLengkap);
+      if (colBAll > 0 && payload.gelarBelakang !== undefined) sheetUsers.getRange(rowIdx, colBAll).setValue(payload.gelarBelakang || '');
+      var gDep = payload.gelarDepan !== undefined ? payload.gelarDepan : (user.GelarDepan || user.gelarDepan || '');
+      var nLen = payload.namaLengkap !== undefined ? payload.namaLengkap : (user.NamaLengkap || user.namaLengkap || '');
+      var gBel = payload.gelarBelakang !== undefined ? payload.gelarBelakang : (user.GelarBelakang || user.gelarBelakang || '');
+      var tampilanAll = (gDep ? gDep + ' ' : '') + nLen + (gBel ? ', ' + gBel : '');
+      if (colTAll > 0) sheetUsers.getRange(rowIdx, colTAll).setValue(tampilanAll);
+      if (colJAll > 0 && payload.jabatan !== undefined) sheetUsers.getRange(rowIdx, colJAll).setValue(payload.jabatan);
+      if (colAAll > 0 && payload.namaAtasan !== undefined) sheetUsers.getRange(rowIdx, colAAll).setValue(payload.namaAtasan || '');
+      if (colNipAAll > 0 && payload.nipAtasan !== undefined) {
+        var nipAtasanStrAll = String(payload.nipAtasan || '').replace(/[^0-9]/g, '').trim() || String(payload.nipAtasan || '').trim();
+        sheetUsers.getRange(rowIdx, colNipAAll).setNumberFormat('@').setValue(nipAtasanStrAll);
+      }
+
+      if (payload.newPassword) {
+        var curHashAll = pbkdf2HmacSha256(payload.currentPassword, user.PasswordSalt || user.Salt, PBKDF2_ITERATIONS, 32);
+        if (curHashAll !== (user.PasswordHash || user.Password)) return { success: false, message: 'Password saat ini salah!' };
+
+        var newSaltAll = generateSalt();
+        var newHashAll = pbkdf2HmacSha256(payload.newPassword, newSaltAll, PBKDF2_ITERATIONS, 32);
+        sheetUsers.getRange(rowIdx, getColumnIndex(sheetUsers, 'PasswordHash')).setValue(newHashAll);
+        sheetUsers.getRange(rowIdx, getColumnIndex(sheetUsers, 'PasswordSalt')).setValue(newSaltAll);
+      }
+
+    } else if (payload.type === 'NAMA_GELAR') {
       var colG = getColumnIndex(sheetUsers, 'GelarDepan');
       var colN = getColumnIndex(sheetUsers, 'NamaLengkap');
       var colB = getColumnIndex(sheetUsers, 'GelarBelakang');
@@ -734,8 +785,15 @@ function updateProfile(token, payload) {
       if (colJ > 0) sheetUsers.getRange(rowIdx, colJ).setValue(payload.jabatan);
 
     } else if (payload.type === 'ATASAN') {
-      var colA = getColumnIndex(sheetUsers, 'NamaAtasan');
+      var colA = ensureColumnIndex(sheetUsers, 'NamaAtasan');
       if (colA > 0) sheetUsers.getRange(rowIdx, colA).setValue(payload.namaAtasan);
+      if (payload.nipAtasan !== undefined) {
+        var colNipA = ensureColumnIndex(sheetUsers, 'NIPAtasan');
+        if (colNipA > 0) {
+          var nipAtasanStr = String(payload.nipAtasan || '').replace(/[^0-9]/g, '').trim() || String(payload.nipAtasan || '').trim();
+          sheetUsers.getRange(rowIdx, colNipA).setNumberFormat('@').setValue(nipAtasanStr);
+        }
+      }
 
     } else if (payload.type === 'USERNAME') {
       var colU = getColumnIndex(sheetUsers, 'Username');
@@ -771,6 +829,7 @@ function updateProfile(token, payload) {
         gelarDepan: updatedU.GelarDepan || updatedU.gelarDepan,
         gelarBelakang: updatedU.GelarBelakang || updatedU.gelarBelakang,
         namaAtasan: updatedU.NamaAtasan || updatedU.namaAtasan,
+        nipAtasan: cleanNipString(updatedU.NIPAtasan !== undefined ? updatedU.NIPAtasan : updatedU.nipAtasan),
         fotoUrl: updatedU.FotoURL || updatedU.fotoUrl,
         parafUrl: resolveParafDataUrl(updatedU)
       }
@@ -2498,6 +2557,7 @@ function renewUserSession(usernameOrNip, cachedUserId) {
         gelarDepan: user.GelarDepan || user.gelarDepan,
         gelarBelakang: user.GelarBelakang || user.gelarBelakang,
         namaAtasan: user.NamaAtasan || user.namaAtasan,
+        nipAtasan: cleanNipString(user.NIPAtasan !== undefined ? user.NIPAtasan : user.nipAtasan),
         fotoUrl: user.FotoURL || user.fotoUrl,
         parafUrl: resolveParafDataUrl(user)
       }
