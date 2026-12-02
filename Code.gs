@@ -551,6 +551,7 @@ function loginUser(usernameOrNip, password) {
         gelarBelakang: user.GelarBelakang || user.gelarBelakang || '',
         namaAtasan: user.NamaAtasan || user.namaAtasan || '',
         nipAtasan: cleanNipString(user.NIPAtasan !== undefined ? user.NIPAtasan : user.nipAtasan),
+        jabatanAtasan: user.JabatanAtasan || user.jabatanAtasan || '',
         fotoUrl: user.FotoURL || user.fotoUrl || '',
         parafUrl: resolveParafDataUrl(user)
       }
@@ -616,6 +617,7 @@ function registerGuru(data) {
         else if (h === 'passwordsalt' || h === 'salt') rowData[idx] = salt;
         else if (h === 'namaatasan') rowData[idx] = 'Iyan Arif Hasyim, S.Pd, M.Pd';
         else if (h === 'nipatasan') rowData[idx] = "'196904242005011008";
+        else if (h === 'jabatanatasan') rowData[idx] = 'Plt. Kepala MAN 1 Majalengka';
         else if (h === 'status') rowData[idx] = 'ACTIVE';
         else if (h === 'createdat') rowData[idx] = now;
         else if (h === 'updatedat') rowData[idx] = now;
@@ -714,6 +716,7 @@ function getUserProfile(token) {
       gelarBelakang: u.GelarBelakang || u.gelarBelakang,
       namaAtasan: u.NamaAtasan || u.namaAtasan,
       nipAtasan: cleanNipString(u.NIPAtasan !== undefined ? u.NIPAtasan : u.nipAtasan),
+      jabatanAtasan: u.JabatanAtasan || u.jabatanAtasan || '',
       fotoUrl: u.FotoURL || u.fotoUrl,
       parafUrl: resolveParafDataUrl(u)
     };
@@ -742,6 +745,7 @@ function updateProfile(token, payload) {
       var colJAll = getColumnIndex(sheetUsers, 'JabatanID');
       var colAAll = ensureColumnIndex(sheetUsers, 'NamaAtasan');
       var colNipAAll = ensureColumnIndex(sheetUsers, 'NIPAtasan');
+      var colJabAAll = ensureColumnIndex(sheetUsers, 'JabatanAtasan');
 
       if (colGAll > 0 && payload.gelarDepan !== undefined) sheetUsers.getRange(rowIdx, colGAll).setValue(payload.gelarDepan || '');
       if (colNAll > 0 && payload.namaLengkap !== undefined) sheetUsers.getRange(rowIdx, colNAll).setValue(payload.namaLengkap);
@@ -756,6 +760,9 @@ function updateProfile(token, payload) {
       if (colNipAAll > 0 && payload.nipAtasan !== undefined) {
         var nipAtasanStrAll = String(payload.nipAtasan || '').replace(/[^0-9]/g, '').trim() || String(payload.nipAtasan || '').trim();
         sheetUsers.getRange(rowIdx, colNipAAll).setNumberFormat('@').setValue(nipAtasanStrAll);
+      }
+      if (colJabAAll > 0 && payload.jabatanAtasan !== undefined) {
+        sheetUsers.getRange(rowIdx, colJabAAll).setValue(String(payload.jabatanAtasan || '').trim());
       }
 
       if (payload.newPassword) {
@@ -794,6 +801,12 @@ function updateProfile(token, payload) {
           sheetUsers.getRange(rowIdx, colNipA).setNumberFormat('@').setValue(nipAtasanStr);
         }
       }
+      if (payload.jabatanAtasan !== undefined) {
+        var colJabA = ensureColumnIndex(sheetUsers, 'JabatanAtasan');
+        if (colJabA > 0) {
+          sheetUsers.getRange(rowIdx, colJabA).setValue(String(payload.jabatanAtasan || '').trim());
+        }
+      }
 
     } else if (payload.type === 'USERNAME') {
       var colU = getColumnIndex(sheetUsers, 'Username');
@@ -830,6 +843,7 @@ function updateProfile(token, payload) {
         gelarBelakang: updatedU.GelarBelakang || updatedU.gelarBelakang,
         namaAtasan: updatedU.NamaAtasan || updatedU.namaAtasan,
         nipAtasan: cleanNipString(updatedU.NIPAtasan !== undefined ? updatedU.NIPAtasan : updatedU.nipAtasan),
+        jabatanAtasan: updatedU.JabatanAtasan || updatedU.jabatanAtasan || '',
         fotoUrl: updatedU.FotoURL || updatedU.fotoUrl,
         parafUrl: resolveParafDataUrl(updatedU)
       }
@@ -2558,6 +2572,7 @@ function renewUserSession(usernameOrNip, cachedUserId) {
         gelarBelakang: user.GelarBelakang || user.gelarBelakang,
         namaAtasan: user.NamaAtasan || user.namaAtasan,
         nipAtasan: cleanNipString(user.NIPAtasan !== undefined ? user.NIPAtasan : user.nipAtasan),
+        jabatanAtasan: user.JabatanAtasan || user.jabatanAtasan || '',
         fotoUrl: user.FotoURL || user.fotoUrl,
         parafUrl: resolveParafDataUrl(user)
       }

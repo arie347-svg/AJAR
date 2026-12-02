@@ -18,6 +18,7 @@ interface ProfilProps {
 
 const DEFAULT_NAMA_ATASAN = 'Iyan Arif Hasyim, S.Pd, M.Pd';
 const DEFAULT_NIP_ATASAN = '196904242005011008';
+const DEFAULT_JABATAN_ATASAN = 'Plt. Kepala MAN 1 Majalengka';
 
 export const Profil: React.FC<ProfilProps> = ({
   token,
@@ -42,6 +43,7 @@ export const Profil: React.FC<ProfilProps> = ({
   const [editJabatan, setEditJabatan] = useState(currentUser?.jabatanId || currentUser?.jabatan || '');
   const [editAtasan, setEditAtasan] = useState(currentUser?.namaAtasan || DEFAULT_NAMA_ATASAN);
   const [editNipAtasan, setEditNipAtasan] = useState(currentUser?.nipAtasan || DEFAULT_NIP_ATASAN);
+  const [editJabatanAtasan, setEditJabatanAtasan] = useState(currentUser?.jabatanAtasan || DEFAULT_JABATAN_ATASAN);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -68,6 +70,7 @@ export const Profil: React.FC<ProfilProps> = ({
     setEditJabatan(currentUser?.jabatanId || currentUser?.jabatan || '');
     setEditAtasan(currentUser?.namaAtasan || DEFAULT_NAMA_ATASAN);
     setEditNipAtasan(currentUser?.nipAtasan || DEFAULT_NIP_ATASAN);
+    setEditJabatanAtasan(currentUser?.jabatanAtasan || DEFAULT_JABATAN_ATASAN);
     setCurrentPassword('');
     setNewPassword('');
     setConfirmPassword('');
@@ -88,6 +91,7 @@ export const Profil: React.FC<ProfilProps> = ({
       const cleanNama = toProperCase(editNama.trim());
       const cleanAtasan = editAtasan.trim();
       const cleanNipAtasan = editNipAtasan.replace(/[^0-9]/g, '').trim() || editNipAtasan.trim();
+      const cleanJabatanAtasan = editJabatanAtasan.trim();
       const resolvedJabatan =
         references.Jabatan.find(j => (j.id || j.code || j.name) === editJabatan)?.name || editJabatan;
 
@@ -99,6 +103,7 @@ export const Profil: React.FC<ProfilProps> = ({
         jabatan: editJabatan,
         namaAtasan: cleanAtasan,
         nipAtasan: cleanNipAtasan,
+        jabatanAtasan: cleanJabatanAtasan,
         username: currentUser?.username || '',
       };
 
@@ -131,6 +136,7 @@ export const Profil: React.FC<ProfilProps> = ({
             jabatanId: editJabatan,
             namaAtasan: cleanAtasan,
             nipAtasan: cleanNipAtasan,
+            jabatanAtasan: cleanJabatanAtasan,
           };
           onUpdateUser(mergedUser);
         }
@@ -298,7 +304,9 @@ export const Profil: React.FC<ProfilProps> = ({
 
         {/* 4B. INFO ATASAN LANGSUNG */}
         <div className="mt-2.5 w-full max-w-[260px] px-3.5 py-2 rounded-2xl bg-white/12 border border-white/25 backdrop-blur-xs text-center z-10">
-          <p className="text-[10px] font-medium text-blue-100/90">Atasan Langsung</p>
+          <p className="text-[10px] font-medium text-blue-100/90">
+            {currentUser?.jabatanAtasan || DEFAULT_JABATAN_ATASAN}
+          </p>
           <p className="text-xs font-semibold text-white truncate mt-0.5">
             {currentUser?.namaAtasan || DEFAULT_NAMA_ATASAN}
           </p>
@@ -518,6 +526,19 @@ export const Profil: React.FC<ProfilProps> = ({
                       placeholder="Contoh: 196904242005011008"
                       maxLength={25}
                       className="w-full neu-pressed bg-[#E8EEF6] border border-white/70 rounded-xl px-3.5 py-1.5 text-xs font-mono tabular-nums font-medium text-[#0D162B] outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-medium text-slate-700 block mb-1">
+                      Jabatan Atasan Langsung
+                    </label>
+                    <input
+                      type="text"
+                      value={editJabatanAtasan}
+                      onChange={e => setEditJabatanAtasan(e.target.value)}
+                      placeholder="Contoh: Kepala MAN 1 Majalengka / Plt. Kepala MAN 1 Majalengka"
+                      className="w-full neu-pressed bg-[#E8EEF6] border border-white/70 rounded-xl px-3.5 py-1.5 text-xs font-medium text-[#0D162B] outline-none"
                     />
                   </div>
 

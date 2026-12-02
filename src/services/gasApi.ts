@@ -544,6 +544,7 @@ export async function callGasApi<T = any>(
           jabatanId: selectedJabatan || serverUser.jabatanId || currentStored.jabatanId,
           namaAtasan: payload.namaAtasan !== undefined ? payload.namaAtasan : (serverUser.namaAtasan ?? currentStored.namaAtasan),
           nipAtasan: payload.nipAtasan !== undefined ? payload.nipAtasan : (serverUser.nipAtasan ?? currentStored.nipAtasan),
+          jabatanAtasan: payload.jabatanAtasan !== undefined ? payload.jabatanAtasan : (serverUser.jabatanAtasan ?? currentStored.jabatanAtasan),
         };
         data.user = mergedUser;
         localStorage.setItem('user', JSON.stringify(mergedUser));
@@ -772,6 +773,7 @@ function handleLocalFallback<T>(action: string, args: any[]): T {
         gelarBelakang: 'M.Pd.',
         namaAtasan: 'Iyan Arif Hasyim, S.Pd, M.Pd',
         nipAtasan: '196904242005011008',
+        jabatanAtasan: 'Plt. Kepala MAN 1 Majalengka',
         fotoUrl: createLocalAvatarSvg('Ahmad Fauzi'),
         parafUrl: '',
       };
@@ -815,6 +817,7 @@ function handleLocalFallback<T>(action: string, args: any[]): T {
       gelarBelakang,
       namaAtasan: 'Iyan Arif Hasyim, S.Pd, M.Pd',
       nipAtasan: '196904242005011008',
+      jabatanAtasan: 'Plt. Kepala MAN 1 Majalengka',
       fotoUrl: createLocalAvatarSvg(cleanNama || cleanNip),
       parafUrl: '',
     };
@@ -861,6 +864,7 @@ function handleLocalFallback<T>(action: string, args: any[]): T {
       jabatanId: selectedJabatan,
       namaAtasan: payload.namaAtasan !== undefined ? String(payload.namaAtasan).trim() : (currentStored.namaAtasan || ''),
       nipAtasan: payload.nipAtasan !== undefined ? String(payload.nipAtasan).trim() : (currentStored.nipAtasan || ''),
+      jabatanAtasan: payload.jabatanAtasan !== undefined ? String(payload.jabatanAtasan).trim() : (currentStored.jabatanAtasan || ''),
     };
 
     try {

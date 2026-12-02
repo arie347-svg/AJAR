@@ -873,6 +873,8 @@ export function exportLkhOfficialPdf(options: OfficialLkhExportOptions): void {
     currentUser?.namaAtasan || 'Iyan Arif Hasyim, S.Pd, M.Pd';
   const atasanNip =
     currentUser?.nipAtasan || '196904242005011008';
+  const atasanJabatan =
+    currentUser?.jabatanAtasan?.trim() || 'Plt. Kepala MAN 1 Majalengka';
 
     // Gunakan paraf / TTD digital hanya jika guru benar-benar mengunggah paraf di profil
   const rawParaf =
@@ -1197,10 +1199,10 @@ export function exportLkhOfficialPdf(options: OfficialLkhExportOptions): void {
   // Tanggal Pengesahan di Kanan Atas
   doc.text(`Majalengka, ${tanggalTtd}`, rightSigX, sigY);
 
-  // Kiri: Mengetahui Atasan Langsung Plt. Kepala MAN 1 Majalengka
+  // Kiri: Mengetahui Atasan Langsung
   doc.text('Mengetahui', leftSigX, sigY + 5.5);
   doc.text('Atasan Langsung', leftSigX, sigY + 10.5);
-  doc.text('Plt. Kepala MAN 1 Majalengka', leftSigX, sigY + 15.5);
+  doc.text(atasanJabatan, leftSigX, sigY + 15.5);
 
   // Kanan: Guru Mata Pelajaran
   doc.text('Guru Mata Pelajaran', rightSigX, sigY + 15.5);
@@ -1283,6 +1285,8 @@ export function exportLkhOfficialWord(options: OfficialLkhExportOptions): void {
     currentUser?.namaAtasan || 'Iyan Arif Hasyim, S.Pd, M.Pd';
   const atasanNip =
     currentUser?.nipAtasan || '196904242005011008';
+  const atasanJabatan =
+    currentUser?.jabatanAtasan?.trim() || 'Plt. Kepala MAN 1 Majalengka';
 
   const parafUrl =
     currentUser?.parafUrl ||
@@ -1410,7 +1414,7 @@ export function exportLkhOfficialWord(options: OfficialLkhExportOptions): void {
           <td style="width:52%; padding-left:18pt; vertical-align:top;">
             <div>Mengetahui</div>
             <div>Atasan Langsung</div>
-            <div>Plt. Kepala MAN 1 Majalengka</div>
+            <div>${atasanJabatan}</div>
             <br/><br/><br/><br/>
             <div style="font-weight:bold; text-decoration:underline;">${atasanNama}</div>
             <div>NIP. ${atasanNip}</div>
@@ -1478,6 +1482,8 @@ export function exportLkhOfficialExcel(options: OfficialLkhExportOptions): void 
     currentUser?.namaAtasan || 'Iyan Arif Hasyim, S.Pd, M.Pd';
   const atasanNip =
     currentUser?.nipAtasan || '196904242005011008';
+  const atasanJabatan =
+    currentUser?.jabatanAtasan?.trim() || 'Plt. Kepala MAN 1 Majalengka';
 
   const { yearText, monthUpperText } = formatPeriodeTexts(
     startDate,
@@ -1618,7 +1624,7 @@ export function exportLkhOfficialExcel(options: OfficialLkhExportOptions): void 
   ]);
   aoa.push([
     '',
-    'Plt. Kepala MAN 1 Majalengka',
+    atasanJabatan,
     '',
     '',
     '',
